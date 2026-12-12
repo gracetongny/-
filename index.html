@@ -1,0 +1,379 @@
+<!DOCTYPE html>
+<html lang="zh-HK">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>言語治療互動遊戲：我去麥當勞買食物</title>
+  <style>
+    body {
+      font-family: "PingFang HK", "Microsoft JhengHei", sans-serif;
+      background-color: #fff8e7;
+      text-align: center;
+      padding: 15px;
+      margin: 0;
+      color: #333;
+      overflow-x: hidden;
+    }
+    h1 { color: #da291c; margin: 5px 0 12px; font-size: 26px; }
+    .box {
+      background: #ffffff;
+      border-radius: 16px;
+      padding: 14px;
+      max-width: 900px;
+      margin: 0 auto 14px;
+      box-shadow: 0 4px 10px rgba(0,0,0,0.08);
+    }
+    /* 1. 視覺進度條 (8個任務) */
+    .bar-wrap { border: 3px solid #ff9800; }
+    .bar-header { display: flex; justify-content: space-between; font-weight: bold; font-size: 18px; color: #e65100; }
+    .steps { display: flex; gap: 8px; margin-top: 10px; }
+    .step {
+      flex: 1; height: 42px; border: 2px solid #ccc; border-radius: 10px;
+      background: #f5f5f5; display: flex; align-items: center; justify-content: center;
+      font-weight: bold; font-size: 18px; color: #888; transition: all 0.3s;
+    }
+    .step.done { background: #fff59d; border-color: #fbc02d; color: #f57f17; font-size: 22px; transform: scale(1.04); }
+    .step.now { border: 3px dashed #2196f3; background: #e3f2fd; color: #1976d2; }
+
+    /* 2. 情景與任務目標 */
+    .row { display: flex; gap: 14px; max-width: 928px; margin: 0 auto 14px; flex-wrap: wrap; }
+    .col { flex: 1; min-width: 280px; background: #fff; border-radius: 16px; padding: 14px; box-shadow: 0 4px 10px rgba(0,0,0,0.08); }
+    .scene { border: 3px solid #ffc72c; }
+    .mission { border: 3px solid #2196f3; background: #e3f2fd; }
+    .scene-view {
+      background: #fff3e0; border-radius: 12px; padding: 10px; margin: 10px 0;
+      display: flex; justify-content: center; align-items: center; gap: 16px; font-size: 46px;
+    }
+    .targets { display: flex; justify-content: center; align-items: center; gap: 14px; margin: 10px 0; }
+    .badge {
+      background: #fff; border: 2px solid #2196f3; border-radius: 12px;
+      padding: 8px 16px; font-weight: bold; font-size: 18px; min-width: 85px;
+    }
+
+    /* 3. 餐盤與食物選擇 */
+    .tray-box { border: 2px solid #ddd; }
+    .tray {
+      background: #78909c; border: 6px solid #546e7a; border-radius: 20px;
+      width: 340px; height: 118px; margin: 10px auto 14px;
+      display: flex; justify-content: center; align-items: center;
+      box-shadow: inset 0 4px 8px rgba(0,0,0,0.25);
+    }
+    .paper {
+      background: #fffde7; width: 90%; height: 82%; border-radius: 10px;
+      display: flex; justify-content: space-around; align-items: center;
+      border: 1px dashed #bdbdbd;
+    }
+    .slot {
+      width: 115px; height: 86px; border: 2px dashed #ff9800; border-radius: 10px;
+      background: #fff; cursor: pointer; display: flex; flex-direction: column;
+      justify-content: center; align-items: center; font-weight: bold; font-size: 15px;
+    }
+    .menu { display: flex; justify-content: center; gap: 12px; flex-wrap: wrap; }
+    .fbtn {
+      width: 102px; height: 110px; border: 2px solid #ff9800; border-radius: 12px;
+      background: #fffdf9; cursor: pointer; font-weight: bold; font-size: 16px;
+      display: flex; flex-direction: column; align-items: center; justify-content: center;
+      transition: transform 0.15s;
+    }
+    .fbtn:hover { background: #fff3e0; transform: scale(1.06); }
+
+    /* 4. 打橫句子視覺提示卡 */
+    .sentence-box { border: 3px solid #4caf50; }
+    .strip { display: flex; flex-direction: row; justify-content: center; align-items: center; gap: 8px; overflow-x: auto; padding: 8px 0; }
+    .card {
+      min-width: 102px; height: 132px; border: 3px solid #333; border-radius: 10px;
+      display: flex; flex-direction: column; justify-content: space-between; align-items: center;
+      padding: 8px 4px; font-size: 21px; font-weight: bold; flex-shrink: 0;
+    }
+    .y { background: #ffeb3b; }
+    .g { background: #4caf50; color: #fff; }
+    .r { background: #da291c; color: #ffc72c; }
+    .o { background: #ff9800; border-style: dashed; }
+    .w { background: #fff; }
+
+    button.btn {
+      font-size: 18px; padding: 10px 22px; margin: 6px; border: none;
+      border-radius: 10px; cursor: pointer; font-weight: bold; color: #fff;
+      box-shadow: 0 3px 6px rgba(0,0,0,0.15);
+    }
+    .b-blue { background: #2196f3; font-size: 16px; padding: 8px 18px; }
+    .b-green { background: #4caf50; }
+    .b-grey { background: #9e9e9e; }
+    #fb { font-size: 19px; font-weight: bold; margin-top: 8px; min-height: 26px; }
+
+    /* 慶祝彈窗與彩帶 */
+    #modal {
+      display: none; position: fixed; inset: 0; background: rgba(0,0,0,0.65);
+      justify-content: center; align-items: center; z-index: 999;
+    }
+    .m-card {
+      background: #fff; border: 5px solid #ffc72c; border-radius: 22px;
+      padding: 30px; max-width: 440px; box-shadow: 0 10px 25px rgba(0,0,0,0.3);
+    }
+    .confetti {
+      position: fixed; width: 12px; height: 12px; top: -15px; z-index: 1000;
+      animation: fall 3s linear forwards;
+    }
+    @keyframes fall { to { transform: translateY(105vh) rotate(720deg); } }
+  </style>
+</head>
+<body>
+  <h1>🍔 情景語言訓練：我去麥當勞買食物</h1>
+
+  <!-- 8個任務視覺進度條 -->
+  <div class="box bar-wrap">
+    <div class="bar-header">
+      <span>📊 訓練進度（完成 8 個任務就大功告成！）</span>
+      <span id="ptxt">已完成：0 / 8</span>
+    </div>
+    <div class="steps">
+      <div class="step now" id="st1">1</div><div class="step" id="st2">2</div>
+      <div class="step" id="st3">3</div><div class="step" id="st4">4</div>
+      <div class="step" id="st5">5</div><div class="step" id="st6">6</div>
+      <div class="step" id="st7">7</div><div class="step" id="st8">8</div>
+    </div>
+  </div>
+
+  <!-- 情景與任務目標 -->
+  <div class="row">
+    <div class="col scene">
+      <div style="font-weight:bold; font-size:18px; color:#da291c;">📍 情景：小朋友去麥當勞買嘢食</div>
+      <div class="scene-view">
+        <span>👦 ➔</span>
+        <svg width="58" height="58" viewBox="0 0 100 100">
+          <rect width="100" height="100" rx="18" fill="#DA291C"/>
+          <path d="M22 80 V38 C22 22 36 22 36 38 V75 M50 75 V38 C50 22 64 22 64 38 V80" fill="none" stroke="#FFC72C" stroke-width="11" stroke-linecap="round"/>
+        </svg>
+        <span>👩‍🍳</span>
+      </div>
+      <div style="font-size:16px; color:#555;">店員問：「小朋友，你想買咩呀？」</div>
+    </div>
+
+    <div class="col mission">
+      <div style="font-weight:bold; font-size:18px; color:#1565c0;">🎯 任務目標：請幫小朋友買呢兩樣食物</div>
+      <div class="targets">
+        <div class="badge"><div id="t1p"></div><div id="t1n">漢堡包</div></div>
+        <b style="font-size:24px;">➕</b>
+        <div class="badge"><div id="t2p"></div><div id="t2n">薯條</div></div>
+      </div>
+      <button type="button" class="btn b-blue" onclick="newMission()">🎲 換一個新任務</button>
+    </div>
+  </div>
+
+  <!-- 餐盤與食物選擇 -->
+  <div class="box tray-box">
+    <div style="font-weight:bold; font-size:18px;">🍽️ 第一步：請點選食物放在餐盤上（點擊餐盤可放回）</div>
+    <div class="tray"><div class="paper">
+      <div class="slot" onclick="clearOne(1)"><div id="s1p">🍽️</div><div id="s1n">食物 1</div></div>
+      <div class="slot" onclick="clearOne(2)"><div id="s2p">🍽️</div><div id="s2n">食物 2</div></div>
+    </div></div>
+    <div class="menu">
+      <button type="button" class="fbtn" onclick="addFood(1)"><div id="p1"></div>漢堡包</button>
+      <button type="button" class="fbtn" onclick="addFood(2)"><div id="p2"></div>可樂</button>
+      <button type="button" class="fbtn" onclick="addFood(3)"><div id="p3"></div>薯條</button>
+      <button type="button" class="fbtn" onclick="addFood(4)"><div id="p4"></div>新地</button>
+      <button type="button" class="fbtn" onclick="addFood(5)"><div id="p5"></div>麥樂雞</button>
+      <button type="button" class="fbtn" onclick="addFood(6)"><div id="p6"></div>脆薯餅</button>
+    </div>
+  </div>
+
+  <!-- 打橫句子視覺提示卡 -->
+  <div class="box sentence-box">
+    <div style="font-weight:bold; font-size:18px; color:#2e7d32;">🗣️ 第二步：望住提示卡，講出完整句子</div>
+    <div class="strip">
+      <div class="card y"><div style="font-size:46px">👦</div><div>我</div></div>
+      <div class="card g"><div style="font-size:46px">🚶</div><div>去</div></div>
+      <div class="card r">
+        <svg width="52" height="52" viewBox="0 0 100 100">
+          <rect width="100" height="100" rx="18" fill="#DA291C"/>
+          <path d="M22 80 V38 C22 22 36 22 36 38 V75 M50 75 V38 C50 22 64 22 64 38 V80" fill="none" stroke="#FFC72C" stroke-width="11" stroke-linecap="round"/>
+        </svg>
+        <div>麥當勞</div>
+      </div>
+      <div class="card g"><div style="font-size:46px">💳</div><div>買</div></div>
+      <div class="card o"><div id="c1p">❓</div><div id="c1n">______</div></div>
+      <div class="card w"><div style="font-size:46px">➕</div><div>同埋</div></div>
+      <div class="card o"><div id="c2p">❓</div><div id="c2n">______</div></div>
+    </div>
+    <button type="button" class="btn b-green" onclick="speak()">🔊 檢查並讀出句子</button>
+    <button type="button" class="btn b-grey" onclick="clearAll()">🔄 清空餐盤</button>
+    <div id="fb"></div>
+  </div>
+
+  <!-- 完成全部8個任務慶祝彈窗 -->
+  <div id="modal">
+    <div class="m-card">
+      <div style="font-size:64px">🏆🎉🌟</div>
+      <h2 style="color:#da291c; font-size:28px; margin:10px 0;">好叻呀！全部完成喇！</h2>
+      <p style="font-size:19px">你已經成功完成晒 <b>8 個</b> 麥當勞買食物任務！</p>
+      <button type="button" class="btn b-green" onclick="restart()">🔄 再玩一次（重新計算 8 題）</button>
+    </div>
+  </div>
+
+  <script>
+    const svg1 = `<svg width="50" height="50" viewBox="0 0 100 100"><path d="M15 45 C15 20 85 20 85 45 Z" fill="#E69D45"/><circle cx="35" cy="32" r="2" fill="#FFF"/><circle cx="50" cy="28" r="2" fill="#FFF"/><circle cx="65" cy="33" r="2" fill="#FFF"/><rect x="12" y="46" width="76" height="7" rx="3" fill="#4CAF50"/><polygon points="15,53 85,53 75,62 25,53" fill="#FFC107"/><rect x="14" y="55" width="72" height="12" rx="5" fill="#6D3B1E"/><path d="M16 68 H84 V76 C84 82 78 85 70 85 H30 C22 85 16 82 16 76 Z" fill="#E69D45"/></svg>`;
+    const svg2 = `<svg width="50" height="50" viewBox="0 0 100 100"><path d="M55 8 L62 28" stroke="#D32F2F" stroke-width="5" stroke-linecap="round"/><rect x="25" y="26" width="50" height="7" rx="3" fill="#EEE" stroke="#999"/><polygon points="28,33 72,33 66,88 34,88" fill="#3E1F14"/><polygon points="30,45 70,45 68,65 32,65" fill="#D32F2F"/><circle cx="50" cy="55" r="6" fill="#FFC72C"/></svg>`;
+    const svg3 = `<svg width="50" height="50" viewBox="0 0 100 100"><rect x="28" y="15" width="7" height="40" rx="2" fill="#FFD54F"/><rect x="38" y="12" width="7" height="42" rx="2" fill="#FFCA28"/><rect x="48" y="10" width="7" height="44" rx="2" fill="#FFD54F"/><rect x="58" y="13" width="7" height="42" rx="2" fill="#FFCA28"/><rect x="66" y="18" width="7" height="38" rx="2" fill="#FFD54F"/><path d="M22 42 Q50 52 78 42 L72 88 H28 Z" fill="#DA291C"/><path d="M38 75 V58 C38 52 45 52 45 58 V73 M50 73 V58 C50 52 57 52 57 58 V75" fill="none" stroke="#FFC72C" stroke-width="4" stroke-linecap="round"/></svg>`;
+    const svg4 = `<svg width="50" height="50" viewBox="0 0 100 100"><path d="M32 45 C28 32 72 32 68 45 C74 52 26 52 32 45 Z" fill="#FFF9E6" stroke="#E0D6B8" stroke-width="2"/><path d="M38 34 C38 22 62 22 62 34 Z" fill="#FFF9E6"/><path d="M35 35 Q50 45 65 35 Q60 26 50 25 Q40 26 35 35 Z" fill="#E53935"/><polygon points="28,48 72,48 64,88 36,88" fill="#E3F2FD" stroke="#90CAF9" stroke-width="2"/><path d="M32 55 Q50 65 68 55 L65 72 Q50 62 35 72 Z" fill="#E53935"/></svg>`;
+    const svg5 = `<svg width="50" height="50" viewBox="0 0 100 100"><ellipse cx="40" cy="45" rx="18" ry="12" fill="#D98A2B"/><ellipse cx="62" cy="46" rx="18" ry="12" fill="#E59A38"/><ellipse cx="36" cy="62" rx="18" ry="12" fill="#E59A38"/><ellipse cx="60" cy="64" rx="19" ry="12" fill="#C97A1E"/><path d="M18 55 H82 L76 84 H24 Z" fill="#FFF" stroke="#DA291C" stroke-width="4"/></svg>`;
+    const svg6 = `<svg width="50" height="50" viewBox="0 0 100 100"><rect x="26" y="16" width="48" height="64" rx="16" fill="#E69D24" stroke="#C67C12" stroke-width="3"/><circle cx="40" cy="32" r="3" fill="#C67C12"/><circle cx="58" cy="28" r="3" fill="#C67C12"/><circle cx="48" cy="44" r="3" fill="#C67C12"/><path d="M24 52 H76 L72 86 H28 Z" fill="#FFF" stroke="#FFC72C" stroke-width="4"/><path d="M42 76 V64 C42 59 48 59 48 64 V74 M52 74 V64 C52 59 58 59 58 64 V76" fill="none" stroke="#DA291C" stroke-width="3.5" stroke-linecap="round"/></svg>`;
+
+    function getName(id) {
+      if (id === 1) return '漢堡包';
+      if (id === 2) return '可樂';
+      if (id === 3) return '薯條';
+      if (id === 4) return '新地';
+      if (id === 5) return '麥樂雞';
+      return '脆薯餅';
+    }
+    function getPic(id) {
+      if (id === 1) return svg1;
+      if (id === 2) return svg2;
+      if (id === 3) return svg3;
+      if (id === 4) return svg4;
+      if (id === 5) return svg5;
+      return svg6;
+    }
+
+    document.getElementById('p1').innerHTML = svg1;
+    document.getElementById('p2').innerHTML = svg2;
+    document.getElementById('p3').innerHTML = svg3;
+    document.getElementById('p4').innerHTML = svg4;
+    document.getElementById('p5').innerHTML = svg5;
+    document.getElementById('p6').innerHTML = svg6;
+    document.getElementById('t1p').innerHTML = svg1;
+    document.getElementById('t2p').innerHTML = svg3;
+
+    let g1 = 1, g2 = 3, f1 = 0, f2 = 0, done = 0, solved = false;
+
+    function updateBar() {
+      for (let i = 1; i <= 8; i++) {
+        const el = document.getElementById('st' + i);
+        if (i <= done) { el.className = 'step done'; el.innerText = '⭐'; }
+        else if (i === done + 1) { el.className = 'step now'; el.innerText = i; }
+        else { el.className = 'step'; el.innerText = i; }
+      }
+      document.getElementById('ptxt').innerText = '已完成：' + done + ' / 8';
+    }
+
+    function newMission() {
+      let a = Math.floor(Math.random() * 6) + 1;
+      let b = Math.floor(Math.random() * 6) + 1;
+      while (a === b) b = Math.floor(Math.random() * 6) + 1;
+      g1 = a; g2 = b;
+      document.getElementById('t1p').innerHTML = getPic(g1);
+      document.getElementById('t1n').innerText = getName(g1);
+      document.getElementById('t2p').innerHTML = getPic(g2);
+      document.getElementById('t2n').innerText = getName(g2);
+      solved = false;
+      clearAll();
+    }
+
+    function addFood(id) {
+      if (f1 === 0) {
+        f1 = id;
+        document.getElementById('s1p').innerHTML = getPic(id); document.getElementById('s1n').innerText = getName(id);
+        document.getElementById('c1p').innerHTML = getPic(id); document.getElementById('c1n').innerText = getName(id);
+      } else if (f2 === 0) {
+        f2 = id;
+        document.getElementById('s2p').innerHTML = getPic(id); document.getElementById('s2n').innerText = getName(id);
+        document.getElementById('c2p').innerHTML = getPic(id); document.getElementById('c2n').innerText = getName(id);
+      } else {
+        document.getElementById('fb').style.color = '#e65100';
+        document.getElementById('fb').innerText = '餐盤已滿！點擊餐盤上的食物可以放回。';
+      }
+    }
+
+    function clearOne(slot) {
+      if (slot === 1) {
+        f1 = 0;
+        document.getElementById('s1p').innerHTML = '🍽️'; document.getElementById('s1n').innerText = '食物 1';
+        document.getElementById('c1p').innerHTML = '❓'; document.getElementById('c1n').innerText = '______';
+      } else {
+        f2 = 0;
+        document.getElementById('s2p').innerHTML = '🍽️'; document.getElementById('s2n').innerText = '食物 2';
+        document.getElementById('c2p').innerHTML = '❓'; document.getElementById('c2n').innerText = '______';
+      }
+      document.getElementById('fb').innerText = '';
+    }
+
+    function clearAll() { clearOne(1); clearOne(2); }
+
+    function playCelebrate(isFinal) {
+      try {
+        const ctx = new (window.AudioContext || window.webkitAudioContext)();
+        const playNote = (freq, delay) => {
+          const osc = ctx.createOscillator();
+          const g = ctx.createGain();
+          osc.type = 'triangle';
+          osc.frequency.value = freq;
+          g.gain.setValueAtTime(0.25, ctx.currentTime + delay);
+          g.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + delay + 0.35);
+          osc.connect(g); g.connect(ctx.destination);
+          osc.start(ctx.currentTime + delay);
+          osc.stop(ctx.currentTime + delay + 0.35);
+        };
+        playNote(523, 0);
+        playNote(659, 0.12);
+        playNote(784, 0.24);
+        if (isFinal) { playNote(1046, 0.38); playNote(784, 0.52); playNote(1046, 0.66); }
+      } catch (e) {}
+    }
+
+    function spawnConfetti() {
+      const colors = ['#da291c', '#ffc72c', '#4caf50', '#2196f3', '#ff9800'];
+      for (let i = 0; i < 45; i++) {
+        const c = document.createElement('div');
+        c.className = 'confetti';
+        c.style.left = Math.random() * 100 + 'vw';
+        c.style.backgroundColor = colors[Math.floor(Math.random() * colors.length)];
+        c.style.animationDuration = (2 + Math.random() * 1.5) + 's';
+        document.body.appendChild(c);
+        setTimeout(() => c.remove(), 3600);
+      }
+    }
+
+    function speak() {
+      const fb = document.getElementById('fb');
+      if (f1 === 0 || f2 === 0) {
+        fb.style.color = '#d32f2f';
+        fb.innerText = '⚠️ 請先放兩樣食物落餐盤度！';
+        return;
+      }
+      const ok = (f1 === g1 && f2 === g2) || (f1 === g2 && f2 === g1);
+      const n1 = getName(f1), n2 = getName(f2);
+      if (ok) {
+        fb.style.color = '#2e7d32';
+        fb.innerText = '🎉 答啱喇！「我去麥當勞買' + n1 + '同埋' + n2 + '」';
+        if (!solved && done < 8) {
+          solved = true;
+          done++;
+          updateBar();
+        }
+        playCelebrate(done >= 8);
+        spawnConfetti();
+        if (done >= 8) {
+          setTimeout(() => { document.getElementById('modal').style.display = 'flex'; }, 1500);
+        }
+      } else {
+        fb.style.color = '#e65100';
+        fb.innerText = '🤔 睇真啲任務目標要買咩？不過你講咗：「我去麥當勞買' + n1 + '同埋' + n2 + '」';
+      }
+      if ('speechSynthesis' in window) {
+        window.speechSynthesis.cancel();
+        const u = new SpeechSynthesisUtterance('我去麥當勞買' + n1 + '同埋' + n2);
+        u.lang = 'zh-HK';
+        u.rate = 0.85;
+        window.speechSynthesis.speak(u);
+      }
+    }
+
+    function restart() {
+      done = 0;
+      document.getElementById('modal').style.display = 'none';
+      updateBar();
+      newMission();
+    }
+  </script>
+</body>
+</html>
